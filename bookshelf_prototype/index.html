@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bookshelf prototype</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ site header (shown on every page) ============ -->
+<header class="site-header">
+    <a class="brand" href="#">Shelf</a>
+</header>
+
+<!-- ============ shelf view (route: #) ============ -->
+<main id="shelf-view">
+    <h1 class="shelf-title">Your bookshelf</h1>
+    <!-- bookcase: frame + back wall around the shelf, board with plaque underneath -->
+    <div class="bookcase">
+        <div class="shelf">
+            <p class="empty" hidden>Log your first book</p>
+            <p class="load-error" hidden>Couldn't load your books</p>
+            <!-- book elements from #book-template are inserted here, before the stack -->
+
+            <nav class="stack" aria-label="Main">
+                <a class="nav-book" href="#search">
+                    <div class="box">
+                        <div class="face spine">Search</div>
+                        <div class="face cover"></div>
+                        <div class="face back"></div>
+                        <div class="face top"></div>
+                    </div>
+                </a>
+                <a class="nav-book" href="#friends">
+                    <div class="box">
+                        <div class="face spine">Friends</div>
+                        <div class="face cover"></div>
+                        <div class="face back"></div>
+                        <div class="face top"></div>
+                    </div>
+                </a>
+                <a class="nav-book" href="#account">
+                    <div class="box">
+                        <div class="face spine">Account</div>
+                        <div class="face cover"></div>
+                        <div class="face back"></div>
+                        <div class="face top"></div>
+                    </div>
+                </a>
+                <a class="nav-book" href="#settings">
+                    <div class="box">
+                        <div class="face spine">Settings</div>
+                        <div class="face cover"></div>
+                        <div class="face back"></div>
+                        <div class="face top"></div>
+                    </div>
+                </a>
+            </nav>
+            <!-- covers books that scroll behind the nav stack (see style.css) -->
+            <div class="stack-wall" aria-hidden="true"></div>
+        </div>
+        <div class="board"><span class="plaque">Your books</span></div>
+    </div>
+</main>
+
+<!-- ============ placeholder pages (routes: #search, #friends, #account, #settings) ============ -->
+<section class="page" id="page-search" hidden>
+    <a class="back" href="#">← Back to shelf</a>
+    <h1>Search</h1>
+    <div class="placeholder bar"></div>
+    <div class="placeholder"></div>
+    <div class="placeholder"></div>
+</section>
+
+<section class="page" id="page-friends" hidden>
+    <a class="back" href="#">← Back to shelf</a>
+    <h1>Friends</h1>
+    <div class="placeholder"></div>
+    <div class="placeholder"></div>
+    <div class="placeholder"></div>
+</section>
+
+<section class="page" id="page-account" hidden>
+    <a class="back" href="#">← Back to shelf</a>
+    <h1>Account</h1>
+    <div class="placeholder square"></div>
+    <div class="placeholder"></div>
+    <div class="placeholder"></div>
+</section>
+
+<section class="page" id="page-settings" hidden>
+    <a class="back" href="#">← Back to shelf</a>
+    <h1>Settings</h1>
+    <div class="placeholder bar"></div>
+    <div class="placeholder bar"></div>
+    <div class="placeholder bar"></div>
+</section>
+
+<!-- ============ pulled-out view: shown, positioned and hidden again by js/pullout.js ============ -->
+<div class="stage" hidden>
+    <div class="backdrop"></div>
+    <div class="pclip">
+        <div class="panel">
+            <button>close</button>
+            <strong data-field="title"></strong>
+            <p data-field="byline"></p>
+            <p data-field="rating"></p>
+            <p data-field="pages"></p>
+            <p data-field="dateRead"></p>
+            <p class="review" data-field="review"></p>
+        </div>
+    </div>
+    <div class="fly"></div>
+</div>
+
+<!-- ============ blueprint for one shelf book ============
+     data-field="key"       -> element text is set from the book's display data
+     data-field="attr:key"  -> that attribute is set from the book's display data
+     A field with no value is hidden (or its attribute removed). -->
+<template id="book-template">
+    <button class="book" data-field="aria-label:label">
+        <div class="box">
+            <div class="face spine" data-field="title"></div>
+            <div class="face cover">
+                <strong data-field="title"></strong>
+                <span data-field="author"></span>
+            </div>
+            <div class="face back"></div>
+            <div class="face top"></div>
+        </div>
+    </button>
+</template>
+
+<script src="js/data.js"></script>
+<script src="js/pullout.js"></script>
+<script src="js/shelf.js"></script>
+</body>
+</html>

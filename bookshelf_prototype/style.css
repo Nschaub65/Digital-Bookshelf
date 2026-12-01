@@ -1,0 +1,539 @@
+/* ============ theme: change the whole look here ============ */
+
+:root {
+    /* page */
+    --bg: #f6efe4;              /* warm off-white page */
+    --surface: #fffaf2;         /* details panel, plaque */
+    --text: #2e2620;            /* main text, and text on every book */
+    --muted: #6b5d50;           /* bylines, labels, secondary text */
+    --line: #dccdb6;            /* thin borders and dividers */
+    --accent: #a3472e;          /* stars, buttons, links */
+
+    /* bookcase */
+    --wall: #e9dcc7;            /* back wall behind the books (also placeholder blocks) */
+    --shelf: #9c6b43;           /* frame and top of the shelf board */
+    --shelf-dark: #6f4a2d;      /* front edge of the board */
+    --shade: rgba(46, 38, 32, .35);   /* shadows inside the bookcase */
+
+    /* books */
+    --book-default: #ece3d3;    /* used when a book has no coverColor */
+    --pages: #f1e8d8;           /* page edges (top face of shelf books) */
+    --edge: rgba(46, 38, 32, .35);    /* thin outline around book faces */
+    --band: rgba(46, 38, 32, .4);     /* decorative bands on spines */
+    --nav: #5b4031;             /* the menu books (Search, Friends, ...) */
+    --nav-text: #f6efe4;
+
+    /* fonts */
+    --serif: 'Lora', Georgia, 'Times New Roman', serif;
+    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ============ base ============ */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+}
+
+/* lets script hide any element with the hidden attribute, whatever its display */
+[hidden] {
+    display: none !important;
+}
+
+body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ============ header ============ */
+
+.site-header {
+    /* content lines up with the 680px bookcase column, edge-to-edge border */
+    padding: 16px max(20px, calc((100% - 680px) / 2));
+    border-bottom: 1px solid var(--line);
+}
+
+.brand {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+}
+
+/* ============ shelf view layout ============ */
+
+#shelf-view {
+    padding: 40px 12px 64px;
+}
+
+.shelf-title {
+    width: 680px;
+    max-width: 100%;
+    margin: 0 auto 20px;
+    font-family: var(--serif);
+    font-size: clamp(24px, 6vw, 30px);
+    font-weight: 500;
+}
+
+/* the frame around the shelf: wood on top and sides, darker wall inside */
+.bookcase {
+    --frame: 10px;
+    --board-h: 34px;
+    --book-gap: 3px;                                    /* space between books on the shelf */
+    --stack-pad: 15px;                                  /* space around the nav stack */
+    --stack-w: calc(170px + var(--stack-pad) * 2);      /* widest nav book + its margin, plus padding */
+    position: relative;
+    width: 680px;
+    max-width: 100%;
+    margin: 0 auto;
+    border: var(--frame) solid var(--shelf);
+    border-bottom: 0;
+    border-radius: 4px 4px 0 0;
+    background: var(--wall);
+}
+
+/* soft shadow on the inside of the frame, drawn over the books */
+.bookcase::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 var(--board-h);
+    box-shadow:
+        inset 0 12px 14px -10px var(--shade),
+        inset 10px 0 12px -10px var(--shade),
+        inset -10px 0 12px -10px var(--shade);
+    pointer-events: none;
+}
+
+/* the board the books stand on: lighter top surface, thicker darker front edge */
+.board {
+    height: var(--board-h);
+    margin: 0 calc(var(--frame) * -1);   /* runs under the side posts of the frame */
+    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(var(--shelf) 0 8px, var(--shelf-dark) 8px);
+    border-radius: 0 0 3px 3px;
+    box-shadow: 0 8px 12px -8px var(--shade);
+}
+
+.plaque {
+    padding: 4px 10px;
+    border-radius: 2px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 rgba(0, 0, 0, .3);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+
+/* ============ shelf (the row of books; scrolls sideways when full) ============ */
+
+.shelf {
+    padding: 0 0 0 24px;
+    height: 260px;              /* 40px above the 220px books leaves room for the hover lift */
+    display: flex;
+    align-items: flex-end;
+    gap: var(--book-gap);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--shelf-dark) var(--shelf);
+    perspective: 1000px;
+    perspective-origin: 50% 20%;
+}
+
+.empty, .load-error {
+    flex: 1;
+    align-self: center;
+    text-align: center;
+    font-family: var(--serif);
+    font-style: italic;
+    color: var(--muted);
+}
+
+/* ============ 3D book: shelf books, nav books, and the pulled-out copy ============ */
+
+.book, .nav-book {
+    position: relative;
+    flex: none;
+    width: var(--t);
+    height: var(--h);
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    transform-style: preserve-3d;
+}
+
+.box {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--d) * -.5));
+    transition: transform .4s cubic-bezier(.2, .9, .25, 1.15);
+}
+
+/* HOVER */
+.book:hover .box, .book:focus-visible .box {
+    transform: translateZ(calc(var(--d) * -.5 + 40px)) translateY(-10px);
+}
+
+.book.out .box {
+    visibility: hidden;
+    transition: none;
+}
+
+.face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 1px solid var(--edge);
+    background: var(--cover, var(--book-default));
+    backface-visibility: hidden;
+}
+
+.spine {
+    width: var(--t);
+    height: var(--h);
+    transform: translateZ(calc(var(--d) * .5));
+    /* title runs top to bottom, centered across the spine */
+    writing-mode: vertical-rl;
+    text-align: center;
+    line-height: calc(var(--t) - 2px);
+    padding: 20px 0;            /* clears the bands below */
+    font-family: var(--serif);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* on top of the book color: two thin bands near each end, and
+       a side-to-side shade so the spine looks slightly rounded */
+    background-image:
+        linear-gradient(to bottom,
+            transparent 9px, var(--band) 9px 11px,
+            transparent 11px 14px, var(--band) 14px 15px,
+            transparent 15px calc(100% - 15px),
+            var(--band) calc(100% - 15px) calc(100% - 14px),
+            transparent calc(100% - 14px) calc(100% - 11px),
+            var(--band) calc(100% - 11px) calc(100% - 9px),
+            transparent calc(100% - 9px)),
+        linear-gradient(to right,
+            rgba(46, 38, 32, .16),
+            rgba(255, 255, 255, .16) 30%,
+            rgba(255, 255, 255, 0) 55%,
+            rgba(46, 38, 32, .18));
+}
+
+.cover, .back {
+    width: var(--d);
+    height: var(--h);
+    left: calc((var(--t) - var(--d)) / 2);
+}
+
+.cover {
+    transform: rotateY(90deg) translateZ(calc(var(--t) * .5));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 18px 14px;
+    text-align: center;
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.25;
+}
+
+.cover strong {
+    font-weight: 600;
+}
+
+.cover span {
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+
+/* short rule between title and author (disappears with the author) */
+.cover span::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 1px;
+    margin: 4px auto 10px;
+    background: currentColor;
+    opacity: .5;
+}
+
+.back {
+    transform: rotateY(-90deg) translateZ(calc(var(--t) * .5));
+}
+
+.top {
+    width: var(--t);
+    height: var(--d);
+    top: calc((var(--h) - var(--d)) / 2);
+    transform: rotateX(90deg) translateZ(calc(var(--h) * .5));
+    background: var(--pages);
+}
+
+/* ============ navigation stack (books lying flat) ============ */
+
+.stack {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    transform-style: preserve-3d;
+    /* stays pinned at the right end while the books scroll behind it */
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    flex: none;
+    width: var(--stack-w);
+    padding: 0 var(--stack-pad);
+}
+
+/* Wall panel behind the nav stack that hides books scrolling past it.
+   It can't be the stack's own background: the nav books sit partly
+   behind the stack's plane in 3D, so a background there would cover
+   them. It comes after the stack in the HTML, sticks to the same right
+   edge, and its negative margin makes it overlap the stack's spot
+   exactly (taking up no space of its own). z-index puts it above the
+   shelf books but below the stack. */
+.stack-wall {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    flex: none;
+    align-self: stretch;
+    width: var(--stack-w);
+    margin-left: calc(var(--stack-w) * -1 - var(--book-gap));   /* also cancels the flex gap */
+    background: var(--wall);
+    box-shadow: -10px 0 12px -10px var(--shade);
+}
+
+/* a lying book is the same box: --t is its length, --h its thickness */
+.nav-book {
+    display: block;
+    --t: 150px;
+    --h: 26px;
+    --d: 110px;
+    --cover: var(--nav);
+    color: var(--nav-text);
+    text-decoration: none;
+}
+
+.nav-book .spine {
+    writing-mode: horizontal-tb;
+    line-height: calc(var(--h) - 2px);
+    padding: 0 10px;
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    /* lying book: shade top to bottom, no bands */
+    background-image: linear-gradient(to bottom, rgba(255, 255, 255, .12), rgba(0, 0, 0, .18));
+}
+
+/* the big upper face of a lying book is its cover */
+.nav-book .top {
+    background: color-mix(in srgb, var(--nav) 85%, white);
+}
+
+/* slides straight out of the stack, no lift */
+.nav-book:hover .box, .nav-book:focus-visible .box {
+    transform: translateZ(calc(var(--d) * -.5 + 28px));
+}
+
+.nav-book:nth-child(1) { --t: 140px; margin-right: 10px; }
+.nav-book:nth-child(2) { --t: 160px; --h: 30px; margin-right: 2px; }
+.nav-book:nth-child(3) { --t: 150px; --h: 24px; margin-right: 14px; }
+.nav-book:nth-child(4) { --t: 170px; --h: 30px; }
+
+/* ============ placeholder pages ============ */
+
+.page {
+    max-width: 720px;   /* 680px of content + padding, same column as the bookcase */
+    margin: 40px auto 64px;
+    padding: 0 20px;
+}
+
+/* "← Back to shelf" link (a.back, so it never matches a book's back face) */
+a.back {
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+a.back:hover {
+    text-decoration: underline;
+}
+
+.page h1 {
+    margin: 14px 0 24px;
+    font-family: var(--serif);
+    font-size: clamp(24px, 6vw, 30px);
+    font-weight: 500;
+}
+
+.placeholder {
+    height: 90px;
+    margin-bottom: 12px;
+    border-radius: 4px;
+    background: var(--wall);
+}
+
+.placeholder.bar {
+    height: 40px;
+}
+
+.placeholder.square {
+    width: 120px;
+    height: 120px;
+}
+
+/* ============ pulled-out state ============ */
+
+.stage {
+    position: fixed;
+    inset: 0;
+    perspective: 1400px;
+}
+
+.backdrop {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    opacity: 0;
+    transition: opacity .4s;
+}
+
+.stage.on .backdrop {
+    opacity: 1;
+}
+
+.fly {
+    position: absolute;
+    transform-style: preserve-3d;
+    z-index: 2;
+}
+
+.pclip {
+    position: absolute;
+    overflow: hidden;
+    z-index: 1;
+}
+
+.panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    padding: 22px 22px 22px 38px;
+    border: 1px solid var(--line);
+    border-radius: 0 4px 4px 0;
+    background: var(--surface);
+    overflow-y: auto;
+    transform: translateX(calc(var(--hide) * -1));
+    transition: transform .55s cubic-bezier(.2, .85, .2, 1);
+}
+
+.stage.show .panel {
+    transform: none;
+}
+
+.panel strong {
+    display: block;
+    padding-right: 64px;        /* keeps long titles clear of the close button */
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.panel p {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.panel [data-field="rating"] {
+    font-size: 16px;
+    letter-spacing: .1em;
+    color: var(--accent);
+}
+
+.panel .review {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-family: var(--serif);
+    font-size: 15.5px;
+    line-height: 1.55;
+    color: var(--text);
+}
+
+.panel button {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    padding: 6px 11px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--accent);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.panel button:hover {
+    background: var(--accent);
+    color: var(--surface);
+}
+
+.panel button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ============ phone widths ============ */
+
+@media (max-width: 480px) {
+    #shelf-view {
+        padding-top: 28px;
+    }
+
+    .bookcase {
+        --frame: 8px;
+        --stack-pad: 10px;
+        --stack-w: calc(132px + var(--stack-pad) * 2);  /* matches the shorter nav books below */
+    }
+
+    /* shorter menu books so more of the shelf shows on a phone */
+    .nav-book:nth-child(1) { --t: 110px; }
+    .nav-book:nth-child(2) { --t: 125px; }
+    .nav-book:nth-child(3) { --t: 118px; }
+    .nav-book:nth-child(4) { --t: 130px; }
+
+    .shelf {
+        padding-left: 14px;
+    }
+}
