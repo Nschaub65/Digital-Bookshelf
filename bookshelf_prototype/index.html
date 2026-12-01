@@ -71,9 +71,11 @@
 <section class="page" id="page-search" hidden>
     <a class="back" href="#">← Back to shelf</a>
     <h1>Search</h1>
-    <div class="placeholder bar"></div>
-    <div class="placeholder"></div>
-    <div class="placeholder"></div>
+    <form class="search-form" role="search">
+        <input id="search-input" type="search" placeholder="Search by title or author" autocomplete="off" aria-label="Search books">
+    </form>
+    <p class="search-status" role="status" aria-live="polite"></p>
+    <ul class="results"></ul>
 </section>
 
 <section class="page" id="page-friends" hidden>
@@ -135,8 +137,22 @@
     </button>
 </template>
 
+<!-- ============ blueprint for one search result (filled by js/search.js) ============ -->
+<template id="result-template">
+    <li class="result">
+        <img class="result-cover" alt="" loading="lazy">
+        <div class="result-cover empty-cover" aria-hidden="true"></div>
+        <div class="result-info">
+            <strong data-field="title"></strong>
+            <span data-field="byline"></span>
+        </div>
+        <button type="button" class="add-btn">Add to shelf</button>
+    </li>
+</template>
+
 <script src="js/data.js"></script>
 <script src="js/pullout.js"></script>
 <script src="js/shelf.js"></script>
+<script src="js/search.js"></script>
 </body>
 </html>

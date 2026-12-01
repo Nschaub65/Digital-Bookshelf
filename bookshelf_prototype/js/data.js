@@ -53,7 +53,7 @@ async function getBooks() {
     // ---- Sample data (temporary) ----
     // Some entries are deliberately missing fields so we can check that
     // the page handles incomplete data.
-    return [
+    const samples = [
         {
             id: 1, title: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin', year: 1969,
             pages: 304, rating: 5, dateRead: '2024-01-14', coverColor: '#b5c4b1',
@@ -97,4 +97,32 @@ async function getBooks() {
             // test case: no page count (uses DEFAULT_T thickness)
         }
     ];
+    // sample books first, then anything the user added through Search
+    return [...samples, ...loadSaved()];
+}
+
+// Books added from the Search page. For now they live in this browser's
+// localStorage so they survive a refresh. When the database is ready, replace
+// the body of addBook() with a POST to the server, e.g.
+//   const res = await fetch('/api/books', { method: 'POST',
+//       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(book) });
+//   if (!res.ok) throw new Error(`Adding book failed: ${res.status}`);
+// and getBooks() will return it along with the rest.
+const SAVED_KEY = 'bookshelf-saved-books';
+
+function loadSaved() {
+    try {
+        const list = JSON.parse(localStorage.getItem(SAVED_KEY));
+        return Array.isArray(list) ? list : [];
+    } catch {
+        return [];   // missing or corrupted storage counts as empty
+    }
+}
+
+// Saves one book (same shape as getBooks() returns). Adding the same id twice does nothing.
+async function addBook(book) {
+    const saved = loadSaved();
+    if (saved.some(b => b.id === book.id)) return;
+    saved.push(book);
+    localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
 }
