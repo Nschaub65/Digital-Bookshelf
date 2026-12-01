@@ -407,6 +407,109 @@ a.back:hover {
     height: 120px;
 }
 
+/* ============ search page ============ */
+
+.search-form input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+}
+
+.search-form input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.search-status {
+    min-height: 20px;
+    margin: 12px 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.results {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.result {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.result-cover {
+    flex: none;
+    width: 44px;
+    height: 64px;
+    border-radius: 2px;
+    object-fit: cover;
+    background: var(--wall);
+    box-shadow: 0 0 0 1px var(--edge);
+}
+
+.result-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.result-info strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.result-info span {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.add-btn {
+    flex: none;
+    padding: 7px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--accent);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.add-btn:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--surface);
+}
+
+.add-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.add-btn:disabled {
+    border-color: var(--line);
+    color: var(--muted);
+    cursor: default;
+}
+
 /* ============ pulled-out state ============ */
 
 .stage {

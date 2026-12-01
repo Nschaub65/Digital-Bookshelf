@@ -199,6 +199,18 @@ function showRoute() {
 addEventListener('hashchange', showRoute);
 
 
+// The Search page (js/search.js) announces a chosen book with a "shelf:add"
+// event. Save it with addBook() (js/data.js), then redraw the shelf.
+document.addEventListener('shelf:add', async (e) => {
+    try {
+        await addBook(e.detail);
+        renderShelf(await getBooks());
+    } catch (err) {
+        console.error(err);
+    }
+});
+
+
 /* =====================================================================
    7. STARTUP
    Runs once when the page loads.
