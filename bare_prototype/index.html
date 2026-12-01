@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookshelf pull-out prototype</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="search">
+    <input type="search" placeholder="Search books">
+    <button>Search</button>
+  </form>
+  <ul id="results"></ul>
+
+  <div class="shelf">
+    <button class="book" id="book" aria-label="Book title" style="--t:44px;--h:220px;--d:150px">
+      <div class="box">
+        <div class="face spine"></div>
+        <div class="face cover">Cover</div>
+        <div class="face back"></div>
+        <div class="face top"></div>
+      </div>
+    </button>
+  </div>
+
+<script src="script.js"></script>
+</body>
+</html>

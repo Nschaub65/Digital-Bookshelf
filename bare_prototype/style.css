@@ -1,0 +1,46 @@
+* { box-sizing: border-box; margin: 0; }
+body { font-family: system-ui, sans-serif; background: #fff; color: #222; }
+
+/* shelf: just a line with perspective so the book can move in 3D */
+.shelf {
+  width: 400px; margin: 120px auto 0; padding-left: 60px;
+  height: 260px; display: flex; align-items: flex-end;
+  border-bottom: 2px solid #222;
+  perspective: 1000px; perspective-origin: 50% 20%;
+}
+
+/* the book is a 3D box: --t thickness, --h height, --d depth */
+.book { flex-shrink: 0; position: relative; width: var(--t); height: var(--h); border: 0; padding: 0; background: none; cursor: pointer; transform-style: preserve-3d; }
+.box {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: translateZ(calc(var(--d) * -.5));
+  transition: transform .4s cubic-bezier(.2, .9, .25, 1.15);
+}
+/* HOVER: pull toward the viewer a bit and lift */
+.book:hover .box, .book:focus-visible .box { transform: translateZ(calc(var(--d) * -.5 + 40px)) translateY(-10px); }
+.book.out .box { visibility: hidden; transition: none; }
+
+.face { position: absolute; top: 0; left: 0; border: 1px solid #222; background: #fff; backface-visibility: hidden; }
+.spine { width: var(--t); height: var(--h); transform: translateZ(calc(var(--d) * .5)); }
+/* title runs top to bottom down the middle of the spine; long titles end in "…" */
+.spine { writing-mode: vertical-rl; font-size: 12px; line-height: var(--t); padding: .7em 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cover, .back { width: var(--d); height: var(--h); left: calc((var(--t) - var(--d)) / 2); }
+.cover { transform: rotateY(90deg) translateZ(calc(var(--t) * .5)); display: grid; place-items: center; font-size: 14px; }
+.back { transform: rotateY(-90deg) translateZ(calc(var(--t) * .5)); }
+.top { width: var(--t); height: var(--d); top: calc((var(--h) - var(--d)) / 2); transform: rotateX(90deg) translateZ(calc(var(--h) * .5)); background: #eee; }
+
+/* pulled-out state */
+.stage { position: fixed; inset: 0; perspective: 1400px; }
+.backdrop { position: absolute; inset: 0; background: rgba(255,255,255,.85); opacity: 0; transition: opacity .4s; }
+.stage.on .backdrop { opacity: 1; }
+.fly { position: absolute; transform-style: preserve-3d; z-index: 2; }
+.pclip { position: absolute; overflow: hidden; z-index: 1; }
+.panel {
+  position: absolute; inset: 0 0 0 auto; padding: 20px 20px 20px 36px;
+  border: 1px solid #222; background: #fff;
+  transform: translateX(calc(var(--hide) * -1));
+  transition: transform .55s cubic-bezier(.2, .85, .2, 1);
+}
+.stage.show .panel { transform: none; }
+.panel p { margin-top: 8px; color: #666; }
+.panel button { position: absolute; top: 10px; right: 10px; }
