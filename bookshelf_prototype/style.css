@@ -4,7 +4,7 @@
     /* page */
     --bg: #f6efe4;              /* warm off-white page */
     --surface: #fffaf2;         /* details panel, plaque */
-    --text: #2e2620;            /* main text, and text on every book */
+    --text: #2e2620;            /* main text */
     --muted: #6b5d50;           /* bylines, labels, secondary text */
     --line: #dccdb6;            /* thin borders and dividers */
     --accent: #a3472e;          /* stars, buttons, links */
@@ -16,7 +16,10 @@
     --shade: rgba(46, 38, 32, .35);   /* shadows inside the bookcase */
 
     /* books */
-    --book-default: #ece3d3;    /* used when a book has no coverColor */
+    --book-default: #ece3d3;    /* fallback if a book has no color */
+    --book-s: 28%;              /* saturation of book colors (hue comes from js/shelf.js) */
+    --book-l: 80%;              /* lightness of book colors */
+    --book-text: #2e2620;       /* text on every book */
     --pages: #f1e8d8;           /* page edges (top face of shelf books) */
     --edge: rgba(46, 38, 32, .35);    /* thin outline around book faces */
     --band: rgba(46, 38, 32, .4);     /* decorative bands on spines */
@@ -38,6 +41,16 @@
 /* lets script hide any element with the hidden attribute, whatever its display */
 [hidden] {
     display: none !important;
+}
+
+/* visually hidden but still read by screen readers (e.g. form labels) */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 body {
@@ -95,8 +108,13 @@ body {
     background: var(--wall);
 }
 
+/* one row of the bookcase: the books, then the board they stand on */
+.shelf-row {
+    position: relative;
+}
+
 /* soft shadow on the inside of the frame, drawn over the books */
-.bookcase::after {
+.shelf-row::after {
     content: '';
     position: absolute;
     inset: 0 0 var(--board-h);
@@ -131,6 +149,7 @@ body {
     letter-spacing: .14em;
     text-transform: uppercase;
     color: var(--text);
+    font-family: var(--sans);
 }
 
 /* ============ shelf (the row of books; scrolls sideways when full) ============ */
@@ -147,6 +166,11 @@ body {
     scrollbar-color: var(--shelf-dark) var(--shelf);
     perspective: 1000px;
     perspective-origin: 50% 20%;
+}
+
+/* the To Be Read shelf has no nav stack, so leave a gap after its last book */
+.shelf[data-shelf="tbr"] {
+    padding-right: 24px;
 }
 
 .empty, .load-error {
@@ -168,7 +192,7 @@ body {
     border: 0;
     padding: 0;
     background: none;
-    color: var(--text);
+    color: var(--book-text);
     cursor: pointer;
     transform-style: preserve-3d;
 }
@@ -263,7 +287,7 @@ body {
     font-weight: 500;
     letter-spacing: .08em;
     text-transform: uppercase;
-    color: var(--text);
+    color: var(--book-text);
 }
 
 /* short rule between title and author (disappears with the author) */
@@ -454,7 +478,6 @@ a.back:hover {
     width: 44px;
     height: 64px;
     border-radius: 2px;
-    object-fit: cover;
     background: var(--wall);
     box-shadow: 0 0 0 1px var(--edge);
 }
@@ -573,9 +596,20 @@ a.back:hover {
     color: var(--muted);
 }
 
-.panel [data-field="rating"] {
+.panel .shelf-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.panel .rating {
     font-size: 16px;
     letter-spacing: .1em;
+    color: var(--accent);
+}
+
+.panel .liked {
     color: var(--accent);
 }
 
@@ -589,7 +623,7 @@ a.back:hover {
     color: var(--text);
 }
 
-.panel button {
+.panel .close {
     position: absolute;
     top: 14px;
     right: 14px;
@@ -607,12 +641,12 @@ a.back:hover {
     cursor: pointer;
 }
 
-.panel button:hover {
+.panel .close:hover {
     background: var(--accent);
     color: var(--surface);
 }
 
-.panel button:focus-visible {
+.panel .close:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }

@@ -16,63 +16,78 @@
     <a class="brand" href="#">Shelf</a>
 </header>
 
-<!-- ============ shelf view (route: #) ============ -->
+<!-- ============ shelf view (route: empty hash) ============ -->
 <main id="shelf-view">
-    <h1 class="shelf-title">Your bookshelf</h1>
-    <!-- bookcase: frame + back wall around the shelf, board with plaque underneath -->
-    <div class="bookcase">
-        <div class="shelf">
-            <p class="empty" hidden>Log your first book</p>
-            <p class="load-error" hidden>Couldn't load your books</p>
-            <!-- book elements from #book-template are inserted here, before the stack -->
+    <h1 class="shelf-title" tabindex="-1">Your bookshelf</h1>
 
-            <nav class="stack" aria-label="Main">
-                <a class="nav-book" href="#search">
-                    <div class="box">
-                        <div class="face spine">Search</div>
-                        <div class="face cover"></div>
-                        <div class="face back"></div>
-                        <div class="face top"></div>
-                    </div>
-                </a>
-                <a class="nav-book" href="#friends">
-                    <div class="box">
-                        <div class="face spine">Friends</div>
-                        <div class="face cover"></div>
-                        <div class="face back"></div>
-                        <div class="face top"></div>
-                    </div>
-                </a>
-                <a class="nav-book" href="#account">
-                    <div class="box">
-                        <div class="face spine">Account</div>
-                        <div class="face cover"></div>
-                        <div class="face back"></div>
-                        <div class="face top"></div>
-                    </div>
-                </a>
-                <a class="nav-book" href="#settings">
-                    <div class="box">
-                        <div class="face spine">Settings</div>
-                        <div class="face cover"></div>
-                        <div class="face back"></div>
-                        <div class="face top"></div>
-                    </div>
-                </a>
-            </nav>
-            <!-- covers books that scroll behind the nav stack (see style.css) -->
-            <div class="stack-wall" aria-hidden="true"></div>
-        </div>
-        <div class="board"><span class="plaque">Your books</span></div>
+    <!-- bookcase: wooden frame and back wall around two rows of books -->
+    <div class="bookcase">
+
+        <!-- row 1: books the user has read, with the navigation stack at the end -->
+        <section class="shelf-row" aria-labelledby="read-plaque">
+            <div class="shelf" data-shelf="read">
+                <p class="empty" hidden>No books logged yet. Use Search to log one.</p>
+                <p class="load-error" hidden>Couldn't load your books.</p>
+                <!-- book elements from #book-template are inserted here, before the stack -->
+
+                <nav class="stack" aria-label="Main">
+                    <a class="nav-book" href="#search">
+                        <div class="box">
+                            <div class="face spine">Search</div>
+                            <div class="face cover"></div>
+                            <div class="face back"></div>
+                            <div class="face top"></div>
+                        </div>
+                    </a>
+                    <a class="nav-book" href="#friends">
+                        <div class="box">
+                            <div class="face spine">Friends</div>
+                            <div class="face cover"></div>
+                            <div class="face back"></div>
+                            <div class="face top"></div>
+                        </div>
+                    </a>
+                    <a class="nav-book" href="#account">
+                        <div class="box">
+                            <div class="face spine">Account</div>
+                            <div class="face cover"></div>
+                            <div class="face back"></div>
+                            <div class="face top"></div>
+                        </div>
+                    </a>
+                    <a class="nav-book" href="#settings">
+                        <div class="box">
+                            <div class="face spine">Settings</div>
+                            <div class="face cover"></div>
+                            <div class="face back"></div>
+                            <div class="face top"></div>
+                        </div>
+                    </a>
+                </nav>
+                <!-- covers books that scroll behind the nav stack (see style.css) -->
+                <div class="stack-wall" aria-hidden="true"></div>
+            </div>
+            <div class="board"><h2 class="plaque" id="read-plaque">Read</h2></div>
+        </section>
+
+        <!-- row 2: books the user wants to read -->
+        <section class="shelf-row" aria-labelledby="tbr-plaque">
+            <div class="shelf" data-shelf="tbr">
+                <p class="empty" hidden>Nothing to read next. Use Search and pick “Want to read”.</p>
+                <p class="load-error" hidden>Couldn't load your books.</p>
+            </div>
+            <div class="board"><h2 class="plaque" id="tbr-plaque">To Be Read</h2></div>
+        </section>
     </div>
 </main>
 
-<!-- ============ placeholder pages (routes: #search, #friends, #account, #settings) ============ -->
+<!-- ============ pages (routes: #search, #friends, #account, #settings) ============ -->
 <section class="page" id="page-search" hidden>
     <a class="back" href="#">← Back to shelf</a>
-    <h1>Search</h1>
+    <h1 tabindex="-1">Search</h1>
     <form class="search-form" role="search">
-        <input id="search-input" type="search" placeholder="Search by title or author" autocomplete="off" aria-label="Search books">
+        <label class="sr-only" for="search-input">Search books by title or author</label>
+        <input id="search-input" type="search" placeholder="Search by title or author" autocomplete="off">
     </form>
     <p class="search-status" role="status" aria-live="polite"></p>
     <ul class="results"></ul>
@@ -80,7 +95,7 @@
 
 <section class="page" id="page-friends" hidden>
     <a class="back" href="#">← Back to shelf</a>
-    <h1>Friends</h1>
+    <h1 tabindex="-1">Friends</h1>
     <div class="placeholder"></div>
     <div class="placeholder"></div>
     <div class="placeholder"></div>
@@ -88,7 +103,7 @@
 
 <section class="page" id="page-account" hidden>
     <a class="back" href="#">← Back to shelf</a>
-    <h1>Account</h1>
+    <h1 tabindex="-1">Account</h1>
     <div class="placeholder square"></div>
     <div class="placeholder"></div>
     <div class="placeholder"></div>
@@ -96,7 +111,7 @@
 
 <section class="page" id="page-settings" hidden>
     <a class="back" href="#">← Back to shelf</a>
-    <h1>Settings</h1>
+    <h1 tabindex="-1">Settings</h1>
     <div class="placeholder bar"></div>
     <div class="placeholder bar"></div>
     <div class="placeholder bar"></div>
@@ -106,13 +121,16 @@
 <div class="stage" hidden>
     <div class="backdrop"></div>
     <div class="pclip">
-        <div class="panel">
-            <button>close</button>
-            <strong data-field="title"></strong>
+        <div class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+            <button type="button" class="close">close</button>
+            <strong id="panel-title" data-field="title"></strong>
             <p data-field="byline"></p>
-            <p data-field="rating"></p>
-            <p data-field="pages"></p>
+            <p class="shelf-label" data-field="shelfLabel"></p>
+            <p class="rating" role="img" data-field="rating aria-label:ratingLabel"></p>
+            <p class="liked" data-field="liked"></p>
             <p data-field="dateRead"></p>
+            <p data-field="dateAdded"></p>
+            <p data-field="pages"></p>
             <p class="review" data-field="review"></p>
         </div>
     </div>
@@ -122,9 +140,10 @@
 <!-- ============ blueprint for one shelf book ============
      data-field="key"       -> element text is set from the book's display data
      data-field="attr:key"  -> that attribute is set from the book's display data
-     A field with no value is hidden (or its attribute removed). -->
+     A field with no value is hidden (or its attribute removed).
+     See fill() in js/shelf.js. -->
 <template id="book-template">
-    <button class="book" data-field="aria-label:label">
+    <button type="button" class="book" data-field="aria-label:label">
         <div class="box">
             <div class="face spine" data-field="title"></div>
             <div class="face cover">
@@ -137,11 +156,10 @@
     </button>
 </template>
 
-<!-- ============ blueprint for one search result (filled by js/search.js) ============ -->
+<!-- ============ blueprint for one search result (filled by js/pages.js) ============ -->
 <template id="result-template">
     <li class="result">
-        <img class="result-cover" alt="" loading="lazy">
-        <div class="result-cover empty-cover" aria-hidden="true"></div>
+        <div class="result-cover" aria-hidden="true"></div>
         <div class="result-info">
             <strong data-field="title"></strong>
             <span data-field="byline"></span>
@@ -150,9 +168,11 @@
     </li>
 </template>
 
+<!-- Plain scripts, in this order: each file can use what the ones above it define. -->
 <script src="js/data.js"></script>
-<script src="js/pullout.js"></script>
 <script src="js/shelf.js"></script>
-<script src="js/search.js"></script>
+<script src="js/pullout.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

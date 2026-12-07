@@ -7,25 +7,21 @@
    Escape, window resize).
 
    How it connects:
-     - Loaded second, after js/data.js and before js/shelf.js.
-     - js/shelf.js calls openBook() when a shelf book is clicked, and
-       calls current?.teardown() when switching pages.
-     - openBook() uses helpers defined in js/shelf.js (bookSize,
-       formatBook, fill, setBookVars, template). That's fine because it
-       only runs on a click, after every script has loaded.
-   ===================================================================== */
+     - Loaded third, after js/data.js and js/shelf.js.
+     - Every 3D book's click handler (js/shelf.js) calls openBook().
+     - js/pages.js calls closeBook() before switching pages, and adds
+       click handlers to the panel's action buttons (Edit review,
+       Remove, Mark as read).
+     - Uses helpers from js/shelf.js: bookSize, bookHue, formatBook,
+       fill, setBookVars, bookTemplate.
 
-
-/* =====================================================================
-   5. PULL-OUT VIEW
-   When a book is clicked:
+   What happens when a book is clicked:
      - a full-size copy of it is placed in .fly (in index.html)
      - the copy starts shrunk down exactly on top of the shelf book
      - it slides straight out toward the viewer, then turns to show its
        cover while moving to the middle of the screen
      - the details panel slides out from behind the cover
    Closing plays the same thing in reverse.
-
    All sizes come from the clicked book, so this works for any book.
    ===================================================================== */
 
@@ -33,15 +29,39 @@ const stage = document.querySelector('.stage');   // the hidden overlay in index
 const fly = stage.querySelector('.fly'),           // holds the flying copy of the book
     clip = stage.querySelector('.pclip'),          // hides the panel until it slides out
     panel = stage.querySelector('.panel');         // the details panel
-// respect the user's "reduce motion" accessibility setting
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(res => setTimeout(res, ms));
-let current = null;   // the book that's open right now, if any: { close(), teardown() }
 
-function openBook(el, book) {
+// The book that's open right now, if any:
+//   { book, options, close(), teardown(), closing }
+let current = null;
+
+// True when animations should be skipped. js/pages.js sets the
+// "reduce-motion" class on <html> from the Settings page (or from the
+// computer's own accessibility setting).
+function motionReduced() {
+    return document.documentElement.classList.contains('reduce-motion');
+}
+
+// While the pull-out is open, everything behind it is made "inert":
+// it can't be clicked, tabbed to, or read by screen readers. That keeps
+// keyboard focus inside the panel.
+function setBackgroundInert(on) {
+    for (const child of document.body.children) {
+        if (child !== stage && child.tagName !== 'SCRIPT' && child.tagName !== 'TEMPLATE' && child.tagName !== 'DIALOG') {
+            child.inert = on;
+        }
+    }
+}
+
+// Opens a book.
+//   el       the shelf book element that was clicked
+//   book     its Book data (see js/data.js)
+//   options  { readOnly, ownerName } from renderShelf() (Friends page)
+function openBook(el, book, options = {}) {
     if (current) return;   // only one book open at a time
+    const reduce = motionReduced();
     const { t: T, h: H, d: D } = bookSize(book);
-    const view = formatBook(book);
+    const view = formatBook(book, options);
     const r = el.getBoundingClientRect();   // where the book sits on screen right now
     const vw = innerWidth, vh = innerHeight;
 
@@ -57,10 +77,11 @@ function openBook(el, book) {
 
     // ---- Fill in the panel and build the flying copy ----
     fill(panel, view);
+    showPanelActions(book, options);
     panel.scrollTop = 0;
-    const box = template.content.querySelector('.box').cloneNode(true);
+    const box = bookTemplate.content.querySelector('.box').cloneNode(true);
     fill(box, view);
-    setBookVars(box, { t: Tb, h: Hb, d: Db }, book.coverColor);
+    setBookVars(box, { t: Tb, h: Hb, d: Db }, bookHue(book));
     fly.append(box);
 
     // The copy is built at its FINAL (large) size so its text stays sharp,
@@ -106,11 +127,14 @@ function openBook(el, book) {
 
     // ---- Start it ----
     stage.hidden = false;
+    setBackgroundInert(true);
     el.classList.add('out');   // hide the shelf book, leaving an empty gap
     const anim = fly.animate(frames, { duration: reduce ? 1 : 1100, fill: 'both' });
     requestAnimationFrame(() => stage.classList.add('on'));   // fade in the backdrop
     // slide the panel out near the end of the book's movement
     const showTimer = setTimeout(() => stage.classList.add('show'), reduce ? 0 : 800);
+    // move keyboard focus into the panel so Tab and screen readers start there
+    panel.querySelector('.close').focus({ preventScroll: true });
 
     // Instantly resets everything with no animation. Used at the end of
     // close(), and when switching pages while a book is open.
@@ -122,11 +146,15 @@ function openBook(el, book) {
         stage.classList.remove('on', 'show');
         box.remove();
         el.classList.remove('out');   // the shelf book reappears in its spot
+        setBackgroundInert(false);
         current = null;
+        // give focus back to the book that was opened (if it's still on the page)
+        if (el.isConnected) el.focus({ preventScroll: true });
     };
 
     // Animated close: the panel slides back first, then the book flies
     // back to the shelf (the same animation played in reverse).
+    // Returns a Promise that finishes when the book is back.
     const close = async () => {
         if (session.closing) return;   // ignore extra clicks while closing
         session.closing = true;
@@ -144,18 +172,37 @@ function openBook(el, book) {
         teardown();
     };
 
-    const session = { close, teardown, closing: false };
+    const session = { book, options, close, teardown, closing: false };
     current = session;
+}
+
+// Closes whatever book is open. Pass { instant: true } to skip the
+// animation (used when switching pages). Safe to call when nothing is open.
+async function closeBook({ instant = false } = {}) {
+    if (!current) return;
+    if (instant) current.teardown();
+    else await current.close();
+}
+
+// Shows the right buttons at the bottom of the panel:
+//   Read shelf book          -> "Edit review", "Remove from shelf"
+//   To Be Read book          -> "Mark as read", "Remove"
+//   someone else's book      -> no buttons (read-only)
+function showPanelActions(book, options) {
+    for (const group of panel.querySelectorAll('[data-actions]')) {
+        group.hidden = options.readOnly || group.dataset.actions !== book.shelf;
+    }
 }
 
 // Ways to close the pull-out view: click the background, click the close
 // button, or press Escape. Resizing the window also closes it, because
 // the positions above were calculated for the old window size.
 stage.querySelector('.backdrop').addEventListener('click', () => current?.close());
-panel.querySelector('button').addEventListener('click', () => current?.close());
+panel.querySelector('.close').addEventListener('click', () => current?.close());
 
 addEventListener('keydown', e => {
-    if (e.key === 'Escape' && current) current.close();
+    // an open form dialog handles its own Escape first
+    if (e.key === 'Escape' && current && !document.querySelector('dialog[open]')) current.close();
 });
 addEventListener('resize', () => {
     if (current) current.close();
