@@ -73,9 +73,18 @@ function openBook(el, book, options = {}) {
     // Tb, Db: thickness and depth at the pulled-out size
     // cx, cy: screen position where the cover's center ends up, chosen so
     //         the cover plus the panel are centered together
-    const Hb = Math.min(380, vh * .6), s = Hb / H, Tb = T * s, Db = D * s;
+    let Hb = Math.min(380, vh * .6), s = Hb / H, Tb = T * s, Db = D * s;
     const panelW = Math.min(320, vw - Db - 60);
-    const cx = (vw - (Db + panelW - 16)) / 2 + Db / 2, cy = vh / 2;
+    let cx = (vw - (Db + panelW - 16)) / 2 + Db / 2, cy = vh / 2;
+
+    // Phones: if the panel would be too narrow beside the cover, stack
+    // them instead: a smaller cover near the top, the panel below it.
+    // (Wider screens never get here, so their layout is unchanged.)
+    const stacked = panelW < 240;
+    if (stacked) {
+        Hb = Math.min(230, vh * .34); s = Hb / H; Tb = T * s; Db = D * s;
+        cx = vw / 2; cy = 20 + Hb / 2;
+    }
 
     // ---- Fill in the panel and build the flying copy ----
     fill(panel, view);
@@ -98,13 +107,24 @@ function openBook(el, book, options = {}) {
         transformOrigin: `50% 50% ${-Db / 2}px`
     });
 
-    // Position the panel's clipping box so it starts at the cover's center.
-    // The panel starts pushed fully left (hidden by the clip) and slides
-    // right, so it looks like it comes out from behind the book.
-    const w = Db / 2 - 16 + panelW;
-    Object.assign(clip.style, { left: `${cx}px`, top: `${cy - Hb / 2 + 10}px`, width: `${w}px`, height: `${Hb - 20}px` });
-    panel.style.width = `${panelW}px`;
-    panel.style.setProperty('--hide', `${w + 4}px`);
+    stage.classList.toggle('stacked', stacked);
+    if (!stacked) {
+        // Position the panel's clipping box so it starts at the cover's center.
+        // The panel starts pushed fully left (hidden by the clip) and slides
+        // right, so it looks like it comes out from behind the book.
+        const w = Db / 2 - 16 + panelW;
+        Object.assign(clip.style, { left: `${cx}px`, top: `${cy - Hb / 2 + 10}px`, width: `${w}px`, height: `${Hb - 20}px` });
+        panel.style.width = `${panelW}px`;
+        panel.style.setProperty('--hide', `${w + 4}px`);
+    } else {
+        // Stacked: the clip starts just under the cover and fills the rest
+        // of the screen; the panel starts pushed up (hidden) and slides down,
+        // so it comes out from behind the bottom of the book.
+        const top = cy + Hb / 2 - 12;
+        Object.assign(clip.style, { left: '12px', top: `${top}px`, width: `${vw - 24}px`, height: `${vh - top - 12}px` });
+        panel.style.width = '';
+        panel.style.setProperty('--hide', `${vh - top}px`);
+    }
 
     // ---- The animation: three key moments ----
     // sx, sy: center of the shelf book on screen

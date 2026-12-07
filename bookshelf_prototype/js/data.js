@@ -1,10 +1,9 @@
 /* =====================================================================
    BETTERREADS: js/data.js
 
-   ALL reading and writing of data happens in this file. Nothing else
-   touches localStorage or the network (except the book search, which
-   is also in here). The other files only call the functions in
-   section 4, "PUBLIC FUNCTIONS".
+   ALL reading and writing of data happens in this file, including the
+   Open Library book search. No other file touches localStorage or the
+   network: they only call the functions in section 4, "PUBLIC FUNCTIONS".
 
    HOW TO SWAP IN A REAL DATABASE
    ------------------------------
