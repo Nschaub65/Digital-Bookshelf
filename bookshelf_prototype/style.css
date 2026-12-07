@@ -738,6 +738,108 @@ dialog h2 {
     visibility: hidden;
 }
 
+/* ============ shared page pieces ============ */
+
+/* a heading for a part of a page ("Your reading", "Following", ...) */
+.section-heading {
+    margin: 36px 0 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* a framed box, used for inline forms */
+.card {
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+}
+
+.card h2 {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+}
+
+/* circle with a person's first initial */
+.avatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--accent);
+    color: var(--surface);
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.avatar.large {
+    width: 84px;
+    height: 84px;
+    font-size: 38px;
+}
+
+/* ============ account page ============ */
+
+.profile {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.profile-text {
+    min-width: 0;
+}
+
+.profile-name {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.profile-bio {
+    margin-top: 4px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.profile .pill {
+    margin-top: 12px;
+}
+
+/* four numbers in a row (two rows on a phone) */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.stats > div {
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+}
+
+.stats dt {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.stats dd {
+    margin-top: 4px;
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 500;
+}
+
 /* ============ pulled-out state ============ */
 
 .stage {
