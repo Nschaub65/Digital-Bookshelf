@@ -43,26 +43,7 @@ no build step, and no database yet (everything is saved in the browser).
   closes the pull-out and forms, keyboard focus moves sensibly between
   pages, and it works on a phone-width screen.
 
-## How to run it
 
-Open `index.html` in a browser. That's it.
-
-Double-clicking the file works. If your browser blocks something when
-the page is opened as a file, serve the folder instead:
-
-```sh
-cd bookshelf_prototype
-python3 -m http.server 8000
-# then open http://localhost:8000
-```
-
-Search needs an internet connection (it calls Open Library). Everything
-else works offline.
-
-To start over with the sample books, use **Settings → Clear all my data**
-(this leaves the shelves empty), or delete the `bookshelf-v1` entry
-from your browser's local storage (DevTools → Application → Local
-Storage) and reload to get the sample books back.
 
 ## File structure
 
