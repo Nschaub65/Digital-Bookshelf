@@ -2,8 +2,10 @@
    BOOKSHELF PROTOTYPE: js/pages.js
 
    Everything that isn't the shelf itself or the pull-out animation:
-     1. ROUTING   which page is showing, based on the URL hash
-     2. SEARCH    the Search page (Open Library)
+     1. ROUTING       which page is showing, based on the URL hash
+     2. SEARCH        the Search page (Open Library)
+     3. REVIEW FORM   log as read / edit review / mark as read
+     4. BOOK ACTIONS  the buttons in the pull-out panel, and messages
 
    How it connects:
      - Loaded fourth, after data.js, shelf.js and pullout.js.
@@ -60,6 +62,7 @@ function showRoute({ moveFocus = false } = {}) {
     const { name, param } = readHash();
     const page = pageSections.find(p => p.id === `page-${name}`) ?? null;
     closeBook({ instant: true });          // close any open book before switching
+    closeReviewForm();                      // and any open review form
     shelfView.hidden = page !== null;
     for (const p of pageSections) p.hidden = p !== page;
     if (page) pageOpener(name)?.(param);
@@ -132,33 +135,236 @@ async function runSearch(raw) {
 }
 
 // Draws the list of search results from the <template id="result-template">.
+// Each result gets two buttons, depending on where the book already is:
+//   not on a shelf       -> "Log as read" and "Want to read" both work
+//   on To Be Read        -> "Log as read" works (moves it to Read)
+//   on Read              -> both are turned off
 async function renderResults(results) {
     const items = [];
     for (const result of results) {
         const li = resultTemplate.content.firstElementChild.cloneNode(true);
+        const existing = await findBook(result);   // the user's entry for this book, or null
         fill(li, {
             title: result.title,
-            byline: [result.author || 'Unknown author', result.year].filter(Boolean).join(' · ')
+            byline: [result.author || 'Unknown author', result.year].filter(Boolean).join(' · '),
+            onShelf: existing ? (existing.shelf === 'read' ? 'On your Read shelf' : 'On your To Be Read shelf') : null,
+            logLabel: `Log ${result.title} as read`,
+            wantLabel: `Want to read ${result.title}`
         });
         // a plain colored block in the book's shelf color stands in for a cover image
         li.querySelector('.result-cover').style.background = `hsl(${bookHue(result)} var(--book-s) var(--book-l))`;
-        const btn = li.querySelector('.add-btn');
-        if (await findBook(result)) markAdded(btn);
-        btn.addEventListener('click', async () => {
+
+        const logBtn = li.querySelector('[data-action="log"]');
+        const wantBtn = li.querySelector('[data-action="want"]');
+        logBtn.disabled = existing?.shelf === 'read';
+        wantBtn.disabled = Boolean(existing);
+
+        logBtn.addEventListener('click', () => {
+            // already on To Be Read: same entry, moved to Read when saved
+            const mode = existing ? 'mark-read' : 'new';
+            openReviewForm(existing ?? result, mode, (saved) => {
+                searchStatus.textContent = `Logged “${saved.title}” on your Read shelf.`;
+                renderResults(searchResults);
+            });
+        });
+        wantBtn.addEventListener('click', async () => {
             try {
-                await addBook({ ...result, shelf: 'tbr' });
-                markAdded(btn);
+                const saved = await addBook({ ...result, shelf: 'tbr' });
+                searchStatus.textContent = `Added “${saved.title}” to your To Be Read shelf.`;
                 await refreshShelves();
+                await renderResults(searchResults);
             } catch (err) {
                 searchStatus.textContent = err.message;
             }
         });
         items.push(li);
     }
+    // keep keyboard focus on the same row after a redraw
+    const focusedIndex = [...resultList.children].findIndex(li => li.contains(document.activeElement));
     resultList.replaceChildren(...items);
+    if (focusedIndex !== -1) items[focusedIndex]?.querySelector('button:not(:disabled)')?.focus();
 }
 
-function markAdded(btn) {
-    btn.textContent = 'On shelf';
-    btn.disabled = true;
+
+/* =====================================================================
+   3. REVIEW FORM
+   One form (the <dialog id="review-dialog"> in index.html) used three ways:
+     'new'        log a book from Search straight onto the Read shelf
+     'edit'       change the review of a book already on the Read shelf
+     'mark-read'  move a To Be Read book to the Read shelf with a review
+   The rules (rating 0–5 in half stars, date not in the future) live in
+   checkReview() in js/data.js, so the form and the data layer agree.
+   ===================================================================== */
+
+const reviewDialog = document.getElementById('review-dialog');
+const reviewForm = document.getElementById('review-form');
+const ratingInput = document.getElementById('review-rating');
+const ratingOutput = document.getElementById('review-rating-out');
+const reviewText = document.getElementById('review-text');
+const dateInput = document.getElementById('review-date');
+const likedButton = document.getElementById('review-liked');
+const formError = reviewForm.querySelector('.form-error');
+
+// Which field each checkReview() problem belongs to.
+const reviewFields = { rating: ratingInput, review: reviewText, dateRead: dateInput };
+
+// What the form is working on right now: { book, mode, onSaved }
+let reviewTarget = null;
+
+// Opens the form.
+//   book     a Book (edit / mark-read) or a search result (new)
+//   mode     'new', 'edit' or 'mark-read'
+//   onSaved  optional function, called with the saved Book
+function openReviewForm(book, mode, onSaved) {
+    reviewTarget = { book, mode, onSaved };
+    document.getElementById('review-heading').textContent =
+        { new: 'Log as read', edit: 'Edit review', 'mark-read': 'Mark as read' }[mode];
+    fill(reviewForm, formatBook(book));          // fills "Title by Author"
+    ratingInput.value = book.rating ?? 0;
+    reviewText.value = book.review ?? '';
+    dateInput.value = book.dateRead || todayString();
+    dateInput.max = todayString();               // the date picker won't offer future days
+    setLiked(Boolean(book.liked));
+    showReviewProblems({});
+    formError.hidden = true;
+    updateRatingOutput();
+    reviewDialog.showModal();
+    ratingInput.focus();
+}
+
+// Closes the form without saving. Safe to call when it isn't open.
+function closeReviewForm() {
+    if (reviewDialog.open) reviewDialog.close();
+}
+
+// Shows the slider's value as stars next to it, and tells screen
+// readers the value in words ("3.5 stars").
+function updateRatingOutput() {
+    const n = Number(ratingInput.value);
+    ratingOutput.textContent = stars(n);
+    ratingInput.setAttribute('aria-valuetext', `${n} ${n === 1 ? 'star' : 'stars'}`);
+}
+
+// Turns the heart on or off.
+function setLiked(on) {
+    likedButton.setAttribute('aria-pressed', String(on));
+    likedButton.querySelector('.heart-icon').textContent = on ? '♥' : '♡';
+}
+
+// Shows each problem under its field (and clears fields without one).
+// `problems` is what checkReview() returns, e.g. { dateRead: '...' }.
+function showReviewProblems(problems) {
+    for (const [name, input] of Object.entries(reviewFields)) {
+        const message = document.getElementById(input.getAttribute('aria-describedby'));
+        message.textContent = problems[name] ?? '';
+        message.hidden = !problems[name];
+        input.toggleAttribute('aria-invalid', Boolean(problems[name]));
+    }
+}
+
+ratingInput.addEventListener('input', updateRatingOutput);
+likedButton.addEventListener('click', () => setLiked(likedButton.getAttribute('aria-pressed') !== 'true'));
+reviewForm.querySelector('[data-action="cancel"]').addEventListener('click', closeReviewForm);
+
+// Save: check the fields, then add or update the book.
+reviewForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!reviewTarget) return;
+    const fields = {
+        rating: Number(ratingInput.value),
+        review: reviewText.value.trim(),
+        dateRead: dateInput.value,               // '' if the date typed isn't a real date
+        liked: likedButton.getAttribute('aria-pressed') === 'true'
+    };
+    const problems = checkReview(fields);
+    showReviewProblems(problems);
+    formError.hidden = true;
+    const firstProblem = Object.keys(problems)[0];
+    if (firstProblem) {
+        reviewFields[firstProblem].focus();
+        return;
+    }
+
+    const { book, mode, onSaved } = reviewTarget;
+    const saveButton = reviewForm.querySelector('[type="submit"]');
+    saveButton.disabled = true;                  // no double saves
+    try {
+        const saved = mode === 'new'
+            ? await addBook({ ...book, ...fields, shelf: 'read' })
+            : await updateBook(book.id, { ...fields, shelf: 'read' });
+        reviewDialog.close();
+        updateOpenBook(saved);                   // if the book is pulled out, show the new review
+        await refreshShelvesSoon();
+        onSaved?.(saved);
+    } catch (err) {
+        // e.g. the book was added in another tab: show it on the form
+        formError.textContent = err.message;
+        formError.hidden = false;
+    } finally {
+        saveButton.disabled = false;
+    }
+});
+
+reviewDialog.addEventListener('close', () => { reviewTarget = null; });
+
+
+/* =====================================================================
+   4. BOOK ACTIONS AND MESSAGES
+   The buttons at the bottom of the pull-out panel, and the small
+   message ("toast") at the bottom of the screen.
+   ===================================================================== */
+
+const toast = document.querySelector('.toast');
+let toastTimer = null;
+
+// Shows a short message for a few seconds (and reads it to screen readers).
+function showToast(message) {
+    clearTimeout(toastTimer);
+    toast.textContent = message;
+    toastTimer = setTimeout(() => { toast.textContent = ''; }, 4000);
+}
+
+// While a book is pulled out, redrawing the shelf would pull the shelf
+// book out from under the animation. So if a book is open, we wait for
+// the "book:closed" event (fired by js/pullout.js) and redraw then.
+let shelvesOutOfDate = false;
+
+async function refreshShelvesSoon() {
+    if (current) shelvesOutOfDate = true;
+    else await refreshShelves();
+}
+
+document.addEventListener('book:closed', async (e) => {
+    if (!shelvesOutOfDate) return;
+    shelvesOutOfDate = false;
+    const hadFocus = document.activeElement?.dataset?.id === e.detail.id;
+    await refreshShelves();
+    // the redraw replaced the book element: put focus on the new one
+    if (hadFocus) document.querySelector(`.book[data-id="${CSS.escape(e.detail.id)}"]`)?.focus({ preventScroll: true });
+});
+
+// One listener for every action button in the panel.
+panel.addEventListener('click', (e) => {
+    const button = e.target.closest('button[data-action]');
+    if (!button || !current || current.closing) return;
+    const book = current.book;
+    if (button.dataset.action === 'edit') openReviewForm(book, 'edit');
+    if (button.dataset.action === 'mark-read') {
+        openReviewForm(book, 'mark-read', saved => showToast(`Moved “${saved.title}” to your Read shelf.`));
+    }
+    if (button.dataset.action === 'remove') removeFromShelf(book);
+});
+
+// Puts the book back (animated), then takes it off the shelf.
+async function removeFromShelf(book) {
+    await closeBook();
+    try {
+        await removeBook(book.id);
+        await refreshShelves();
+        showToast(`Removed “${book.title}” from your shelf.`);
+    } catch (err) {
+        showToast(err.message);
+    }
+    // the book's element is gone, so put focus somewhere sensible
+    document.querySelector('.shelf-title').focus({ preventScroll: true });
 }

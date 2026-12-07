@@ -9,9 +9,11 @@
    How it connects:
      - Loaded third, after js/data.js and js/shelf.js.
      - Every 3D book's click handler (js/shelf.js) calls openBook().
-     - js/pages.js calls closeBook() before switching pages, and adds
-       click handlers to the panel's action buttons (Edit review,
-       Remove, Mark as read).
+     - js/pages.js calls closeBook() before switching pages, adds click
+       handlers to the panel's action buttons (Edit review, Remove,
+       Mark as read), and calls updateOpenBook() after a review is saved.
+     - When a book has finished closing, a "book:closed" event is fired
+       on document (js/pages.js uses it to redraw the shelves).
      - Uses helpers from js/shelf.js: bookSize, bookHue, formatBook,
        fill, setBookVars, bookTemplate.
 
@@ -150,6 +152,7 @@ function openBook(el, book, options = {}) {
         current = null;
         // give focus back to the book that was opened (if it's still on the page)
         if (el.isConnected) el.focus({ preventScroll: true });
+        document.dispatchEvent(new CustomEvent('book:closed', { detail: { id: session.book.id } }));
     };
 
     // Animated close: the panel slides back first, then the book flies
@@ -182,6 +185,15 @@ async function closeBook({ instant = false } = {}) {
     if (!current) return;
     if (instant) current.teardown();
     else await current.close();
+}
+
+// Refreshes the open panel with new data for the same book, e.g. after
+// "Edit review" or "Mark as read" is saved. Does nothing if no book is open.
+function updateOpenBook(book) {
+    if (!current) return;
+    current.book = book;
+    fill(panel, formatBook(book, current.options));
+    showPanelActions(book, current.options);
 }
 
 // Shows the right buttons at the bottom of the panel:
