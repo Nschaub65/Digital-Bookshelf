@@ -132,10 +132,69 @@
             <p data-field="dateAdded"></p>
             <p data-field="pages"></p>
             <p class="review" data-field="review"></p>
+
+            <!-- buttons: js/pullout.js shows the group that matches the book's shelf
+                 (none on a friend's shelf); js/pages.js handles the clicks -->
+            <div class="panel-actions" data-actions="read">
+                <button type="button" class="pill" data-action="edit">Edit review</button>
+                <button type="button" class="pill quiet" data-action="remove">Remove from shelf</button>
+            </div>
+            <div class="panel-actions" data-actions="tbr">
+                <button type="button" class="pill" data-action="mark-read">Mark as read</button>
+                <button type="button" class="pill quiet" data-action="remove">Remove</button>
+            </div>
         </div>
     </div>
     <div class="fly"></div>
 </div>
+
+<!-- ============ review form (log as read / edit review / mark as read) ============
+     A <dialog> opened with showModal(): it sits above everything, keeps
+     keyboard focus inside, and closes on Escape. Filled and checked by
+     section 3 of js/pages.js. novalidate: we show our own messages. -->
+<dialog id="review-dialog" aria-labelledby="review-heading">
+    <form id="review-form" novalidate>
+        <h2 id="review-heading">Log as read</h2>
+        <p class="form-book" data-field="label"></p>
+        <p class="form-error" role="alert" hidden></p>
+
+        <div class="field">
+            <label for="review-rating">Rating</label>
+            <div class="rating-row">
+                <input type="range" id="review-rating" name="rating" min="0" max="5" step="0.5" value="0"
+                       aria-describedby="review-rating-error">
+                <output id="review-rating-out" for="review-rating" aria-hidden="true"></output>
+            </div>
+            <p class="field-error" id="review-rating-error" hidden></p>
+        </div>
+
+        <div class="field">
+            <label for="review-text">Review <span class="optional">(optional)</span></label>
+            <textarea id="review-text" name="review" rows="5" maxlength="5000"
+                      aria-describedby="review-text-error"></textarea>
+            <p class="field-error" id="review-text-error" hidden></p>
+        </div>
+
+        <div class="field">
+            <label for="review-date">Date read</label>
+            <input type="date" id="review-date" name="dateRead" required aria-describedby="review-date-error">
+            <p class="field-error" id="review-date-error" hidden></p>
+        </div>
+
+        <!-- a toggle button: aria-pressed tells screen readers if it's on -->
+        <button type="button" class="heart" id="review-liked" aria-pressed="false">
+            <span class="heart-icon" aria-hidden="true">♡</span> Liked
+        </button>
+
+        <div class="form-actions">
+            <button type="submit" class="pill solid">Save</button>
+            <button type="button" class="pill quiet" data-action="cancel">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- short messages like "Removed Middlemarch", read out by screen readers too -->
+<p class="toast" role="status" aria-live="polite"></p>
 
 <!-- ============ blueprint for one shelf book ============
      data-field="key"       -> element text is set from the book's display data
@@ -163,8 +222,14 @@
         <div class="result-info">
             <strong data-field="title"></strong>
             <span data-field="byline"></span>
+            <span class="on-shelf" data-field="onShelf"></span>
         </div>
-        <button type="button" class="add-btn">Add to shelf</button>
+        <div class="result-actions">
+            <!-- aria-label includes the title, so screen readers hear
+                 "Log Piranesi as read" instead of twenty identical buttons -->
+            <button type="button" class="pill" data-action="log" data-field="aria-label:logLabel">Log as read</button>
+            <button type="button" class="pill" data-action="want" data-field="aria-label:wantLabel">Want to read</button>
+        </div>
     </li>
 </template>
 
