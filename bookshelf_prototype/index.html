@@ -104,9 +104,44 @@
 <section class="page" id="page-account" hidden>
     <a class="back" href="#">← Back to shelf</a>
     <h1 tabindex="-1">Account</h1>
-    <div class="placeholder square"></div>
-    <div class="placeholder"></div>
-    <div class="placeholder"></div>
+
+    <!-- profile as others would see it (filled by section 5 of js/pages.js) -->
+    <div class="profile">
+        <div class="avatar large" aria-hidden="true" data-field="initial"></div>
+        <div class="profile-text">
+            <p class="profile-name" data-field="name"></p>
+            <p class="profile-bio" data-field="bio"></p>
+            <button type="button" class="pill" id="edit-profile">Edit profile</button>
+        </div>
+    </div>
+
+    <!-- shown instead of the profile above while editing; Escape cancels -->
+    <form id="profile-form" class="card" hidden novalidate aria-labelledby="profile-form-heading">
+        <h2 id="profile-form-heading">Edit profile</h2>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="field">
+            <label for="profile-name">Display name</label>
+            <input type="text" id="profile-name" maxlength="40" autocomplete="nickname" required
+                   aria-describedby="profile-name-error">
+            <p class="field-error" id="profile-name-error" hidden></p>
+        </div>
+        <div class="field">
+            <label for="profile-bio">Short bio <span class="optional">(optional, up to 160 characters)</span></label>
+            <textarea id="profile-bio" rows="3" maxlength="160"></textarea>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="pill solid">Save</button>
+            <button type="button" class="pill quiet" data-action="cancel">Cancel</button>
+        </div>
+    </form>
+
+    <h2 class="section-heading">Your reading</h2>
+    <dl class="stats">
+        <div><dt>Books read</dt><dd data-field="readCount"></dd></div>
+        <div><dt>To Be Read</dt><dd data-field="tbrCount"></dd></div>
+        <div><dt>Average rating</dt><dd data-field="averageRating"></dd></div>
+        <div><dt>Read this year</dt><dd data-field="readThisYear"></dd></div>
+    </dl>
 </section>
 
 <section class="page" id="page-settings" hidden>

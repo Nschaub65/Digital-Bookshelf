@@ -6,6 +6,7 @@
      2. SEARCH        the Search page (Open Library)
      3. REVIEW FORM   log as read / edit review / mark as read
      4. BOOK ACTIONS  the buttons in the pull-out panel, and messages
+     5. ACCOUNT       profile (name, bio, avatar) and reading stats
 
    How it connects:
      - Loaded fourth, after data.js, shelf.js and pullout.js.
@@ -368,3 +369,97 @@ async function removeFromShelf(book) {
     // the book's element is gone, so put focus somewhere sensible
     document.querySelector('.shelf-title').focus({ preventScroll: true });
 }
+
+
+/* =====================================================================
+   5. ACCOUNT
+   Shows the profile and reading stats; "Edit profile" swaps the profile
+   for a small form. The avatar is a circle with the name's first letter.
+   ===================================================================== */
+
+const accountPage = document.getElementById('page-account');
+const profileView = accountPage.querySelector('.profile');
+const profileForm = document.getElementById('profile-form');
+const profileNameInput = document.getElementById('profile-name');
+const profileBioInput = document.getElementById('profile-bio');
+const profileNameError = document.getElementById('profile-name-error');
+
+// First letter of a name, for the avatar circle. Array.from() keeps
+// emoji and accented letters in one piece.
+function initialOf(name) {
+    return (Array.from(String(name ?? '').trim())[0] || '?').toUpperCase();
+}
+
+// Works out the four numbers on the Account page from the shelves.
+function readingStats({ read, tbr }) {
+    const rated = read.filter(b => b.rating != null);
+    const average = rated.length ? rated.reduce((sum, b) => sum + b.rating, 0) / rated.length : null;
+    const year = String(new Date().getFullYear());
+    return {
+        readCount: String(read.length),
+        tbrCount: String(tbr.length),
+        averageRating: average == null ? '—' : `${average.toFixed(1)} / 5`,
+        readThisYear: String(read.filter(b => String(b.dateRead).startsWith(year)).length)
+    };
+}
+
+// Runs each time the Account page is shown: loads fresh data.
+async function openAccountPage() {
+    showProfileForm(false);
+    try {
+        const [profile, shelves] = await Promise.all([getProfile(), getShelves()]);
+        fill(profileView, { initial: initialOf(profile.name), name: profile.name, bio: profile.bio || null });
+        fill(accountPage.querySelector('.stats'), readingStats(shelves));
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+// Swaps between the profile and the edit form.
+async function showProfileForm(show) {
+    profileForm.hidden = !show;
+    profileView.hidden = show;
+    if (!show) return;
+    const profile = await getProfile();
+    profileNameInput.value = profile.name;
+    profileBioInput.value = profile.bio;
+    profileNameError.hidden = true;
+    profileNameInput.removeAttribute('aria-invalid');
+    profileForm.querySelector('.form-error').hidden = true;
+    profileNameInput.focus();
+}
+
+document.getElementById('edit-profile').addEventListener('click', () => showProfileForm(true));
+
+// Cancel (button or Escape): back to the profile, focus on "Edit profile".
+function cancelProfileEdit() {
+    showProfileForm(false);
+    document.getElementById('edit-profile').focus();
+}
+profileForm.querySelector('[data-action="cancel"]').addEventListener('click', cancelProfileEdit);
+profileForm.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cancelProfileEdit();
+});
+
+profileForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = profileNameInput.value.trim();
+    // the name is the only required field: say so right under it
+    profileNameError.hidden = Boolean(name);
+    profileNameError.textContent = name ? '' : 'Enter a display name.';
+    profileNameInput.toggleAttribute('aria-invalid', !name);
+    if (!name) {
+        profileNameInput.focus();
+        return;
+    }
+    try {
+        await saveProfile({ name, bio: profileBioInput.value });
+        await openAccountPage();
+        document.getElementById('edit-profile').focus();
+        showToast('Profile saved.');
+    } catch (err) {
+        const message = profileForm.querySelector('.form-error');
+        message.textContent = err.message;
+        message.hidden = false;
+    }
+});
