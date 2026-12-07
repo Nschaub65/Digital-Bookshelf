@@ -40,7 +40,13 @@ const pageSections = [...document.querySelectorAll('.page')];
 //   '#friends/u2' -> { name: 'friend', param: 'u2' }
 //   '#search'     -> { name: 'search', param: null }
 function readHash() {
-    const [name = '', param = ''] = decodeURIComponent(location.hash.slice(1)).split('/');
+    let hash = location.hash.slice(1);
+    try {
+        hash = decodeURIComponent(hash);
+    } catch {
+        // a broken %-code in the URL: use it as typed (it will show the shelves)
+    }
+    const [name = '', param = ''] = hash.split('/');
     if (name === 'friends' && param) return { name: 'friend', param };
     return { name, param: null };
 }
@@ -118,6 +124,7 @@ async function runSearch(raw) {
     const query = raw.trim();
     searchController?.abort();
     if (query.length < 2) {
+        searchResults = [];
         resultList.replaceChildren();
         searchStatus.textContent = '';
         return;

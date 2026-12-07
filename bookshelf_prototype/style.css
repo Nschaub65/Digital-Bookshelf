@@ -1,3 +1,23 @@
+/* =====================================================================
+   BETTERREADS: style.css
+
+   All styling for the site. Colors and fonts are CSS variables at the
+   top (light theme in :root, dark theme in :root[data-theme="dark"]),
+   so the whole look can be changed there. Nothing else in this file
+   uses a hard-coded color except shadows and shading.
+
+   Sections, in order:
+     theme · base · header · shelf view layout · shelf · 3D book ·
+     navigation stack · pages · search page · buttons · forms ·
+     review form dialog · toast · shared page pieces · account page ·
+     friends page · settings page · pulled-out state · phone widths
+
+   The 3D books: each book is a .box with four .face elements (spine,
+   cover, back, top) placed in 3D with CSS transforms. Its size comes
+   from --t (thickness), --h (height) and --d (depth), set per book by
+   setBookVars() in js/shelf.js.
+   ===================================================================== */
+
 /* ============ theme: change the whole look here ============ */
 
 :root {
@@ -1094,6 +1114,18 @@ dialog h2 {
     transform: none;
 }
 
+/* phones: panel under the cover, sliding down (see openBook in js/pullout.js) */
+.stage.stacked .panel {
+    inset: 0;
+    padding: 22px;
+    border-radius: 0 0 6px 6px;
+    transform: translateY(calc(var(--hide) * -1));
+}
+
+.stage.stacked.show .panel {
+    transform: none;
+}
+
 .panel strong {
     display: block;
     padding-right: 64px;        /* keeps long titles clear of the close button */
@@ -1189,5 +1221,48 @@ dialog h2 {
 
     .shelf {
         padding-left: 14px;
+    }
+
+    /* search results: buttons get their own row under the title */
+    .result {
+        flex-wrap: wrap;
+    }
+
+    .result-info {
+        flex-basis: calc(100% - 58px);
+    }
+
+    .result-actions {
+        width: 100%;
+        justify-content: flex-start;
+        padding-left: 58px;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .profile {
+        gap: 14px;
+    }
+
+    .avatar.large {
+        width: 64px;
+        height: 64px;
+        font-size: 28px;
+    }
+
+    /* activity: the date drops under the sentence */
+    .activity-item {
+        flex-wrap: wrap;
+    }
+
+    .activity-item time {
+        width: 100%;
+        padding-left: 46px;
+    }
+
+    dialog {
+        padding: 18px;
     }
 }
