@@ -7,6 +7,7 @@
      3. REVIEW FORM   log as read / edit review / mark as read
      4. BOOK ACTIONS  the buttons in the pull-out panel, and messages
      5. ACCOUNT       profile (name, bio, avatar) and reading stats
+     6. FRIENDS       sample readers, follow / unfollow, activity, their shelves
 
    How it connects:
      - Loaded fourth, after data.js, shelf.js and pullout.js.
@@ -462,4 +463,127 @@ profileForm.addEventListener('submit', async (e) => {
         message.textContent = err.message;
         message.hidden = false;
     }
+});
+
+
+/* =====================================================================
+   6. FRIENDS
+   There's no backend yet, so the people come from the sample users in
+   js/data.js. Following is saved like everything else.
+     #friends      -> lists: recent activity, following, other readers
+     #friends/u2   -> that person's Read shelf, read-only (same 3D books
+                      and pull-out, but no edit buttons)
+   ===================================================================== */
+
+const friendsPage = document.getElementById('page-friends');
+const friendPage = document.getElementById('page-friend');
+const friendShelf = friendPage.querySelector('.shelf');
+const friendTemplate = document.getElementById('friend-template');
+const activityTemplate = document.getElementById('activity-template');
+
+// Text for a follow button, e.g. "Unfollow" + "Unfollow Maya Okafor".
+function followTexts(person) {
+    return {
+        followText: person.following ? 'Unfollow' : 'Follow',
+        followLabel: `${person.following ? 'Unfollow' : 'Follow'} ${person.name}`
+    };
+}
+
+// Follows or unfollows, then runs `after` to redraw whatever is showing.
+async function toggleFollow(person, after) {
+    try {
+        if (person.following) await unfollow(person.id);
+        else await follow(person.id);
+        await after();
+        showToast(person.following ? `Unfollowed ${person.name}.` : `Following ${person.name}.`);
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+// Runs each time the Friends page is shown: draws all three lists.
+async function openFriendsPage() {
+    try {
+        const [people, activity] = await Promise.all([getFriends(), getActivity()]);
+        renderPeople('following', people.filter(p => p.following));
+        renderPeople('others', people.filter(p => !p.following));
+        renderActivity(activity);
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+// Fills one of the two people lists ('following' or 'others').
+function renderPeople(listName, people) {
+    const list = friendsPage.querySelector(`[data-list="${listName}"]`);
+    friendsPage.querySelector(`[data-empty="${listName}"]`).hidden = people.length > 0;
+    list.replaceChildren(...people.map(person => {
+        const li = friendTemplate.content.firstElementChild.cloneNode(true);
+        li.dataset.person = person.id;
+        fill(li, {
+            initial: initialOf(person.name),
+            name: person.name,
+            link: `#friends/${person.id}`,
+            bio: person.bio || null,
+            count: `${person.books.length} ${person.books.length === 1 ? 'book' : 'books'} read`,
+            ...followTexts(person)
+        });
+        li.querySelector('[data-action="follow"]').addEventListener('click', () => toggleFollow(person, async () => {
+            await openFriendsPage();
+            // the person moved to the other list: keep focus on their button
+            friendsPage.querySelector(`[data-person="${person.id}"] [data-action="follow"]`)?.focus();
+        }));
+        return li;
+    }));
+}
+
+// Fills the "Recent activity" list: newest books logged by people you follow.
+function renderActivity(items) {
+    const list = friendsPage.querySelector('.activity');
+    friendsPage.querySelector('[data-empty="activity"]').hidden = items.length > 0;
+    list.replaceChildren(...items.map(({ friendId, friendName, book }) => {
+        const li = activityTemplate.content.firstElementChild.cloneNode(true);
+        const view = formatBook(book);
+        fill(li, {
+            initial: initialOf(friendName),
+            friendName,
+            link: `#friends/${friendId}`,
+            title: view.title,
+            rating: view.rating,
+            ratingLabel: view.ratingLabel,
+            liked: book.liked ? '♥' : null,
+            date: formatDate(book.dateRead),
+            dateRead: book.dateRead
+        });
+        return li;
+    }));
+}
+
+// Runs when #friends/<id> is shown: that person's profile and shelf.
+async function openFriendPage(id) {
+    const profile = friendPage.querySelector('.friend-profile');
+    try {
+        const person = await getFriend(id);
+        friendPage.querySelector('[data-empty="friend"]').hidden = Boolean(person);
+        profile.hidden = !person;
+        friendPage.querySelector('.bookcase').hidden = !person;
+        if (!person) return;
+        fill(profile, { initial: initialOf(person.name), name: person.name, bio: person.bio || null, ...followTexts(person) });
+        friendPage.querySelector('.plaque').textContent = `${person.name}'s books`;
+        // readOnly: the pull-out shows their review but no edit buttons
+        renderShelf(friendShelf, person.books, { sort: 'dateRead', readOnly: true, ownerName: person.name });
+        friendPage.dataset.person = person.id;
+    } catch (err) {
+        console.error(err);
+        showShelfError(friendShelf);
+    }
+}
+
+// The follow button on a friend's own page.
+friendPage.querySelector('[data-action="follow"]').addEventListener('click', async (e) => {
+    const person = await getFriend(friendPage.dataset.person);
+    if (person) toggleFollow(person, async () => {
+        await openFriendPage(person.id);
+        e.target.focus();
+    });
 });

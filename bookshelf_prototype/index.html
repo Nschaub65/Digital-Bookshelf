@@ -96,9 +96,45 @@
 <section class="page" id="page-friends" hidden>
     <a class="back" href="#">← Back to shelf</a>
     <h1 tabindex="-1">Friends</h1>
-    <div class="placeholder"></div>
-    <div class="placeholder"></div>
-    <div class="placeholder"></div>
+
+    <!-- lists filled by section 6 of js/pages.js from the templates at the bottom -->
+    <h2 class="section-heading">Recent activity</h2>
+    <p class="empty-note" data-empty="activity" hidden>Follow someone to see what they've been reading.</p>
+    <ol class="activity"></ol>
+
+    <h2 class="section-heading">Following</h2>
+    <p class="empty-note" data-empty="following" hidden>You're not following anyone yet.</p>
+    <ul class="people" data-list="following"></ul>
+
+    <h2 class="section-heading">Other readers</h2>
+    <p class="empty-note" data-empty="others" hidden>You're following everyone.</p>
+    <ul class="people" data-list="others"></ul>
+</section>
+
+<!-- one friend's shelf (route: #friends/<id>), read-only -->
+<section class="page" id="page-friend" hidden>
+    <nav class="back-links" aria-label="Back">
+        <a class="back" href="#">← Back to shelf</a>
+        <a class="back" href="#friends">All friends</a>
+    </nav>
+    <div class="profile friend-profile">
+        <div class="avatar large" aria-hidden="true" data-field="initial"></div>
+        <div class="profile-text">
+            <h1 class="profile-name" tabindex="-1" data-field="name"></h1>
+            <p class="profile-bio" data-field="bio"></p>
+            <button type="button" class="pill" data-action="follow" data-field="followText aria-label:followLabel"></button>
+        </div>
+    </div>
+    <p class="empty-note" data-empty="friend" hidden>We couldn't find that reader.</p>
+    <div class="bookcase">
+        <section class="shelf-row" aria-labelledby="friend-plaque">
+            <div class="shelf" data-shelf="friend">
+                <p class="empty" hidden>No books logged yet.</p>
+                <p class="load-error" hidden>Couldn't load this shelf.</p>
+            </div>
+            <div class="board"><h2 class="plaque" id="friend-plaque">Read</h2></div>
+        </section>
+    </div>
 </section>
 
 <section class="page" id="page-account" hidden>
@@ -265,6 +301,33 @@
             <button type="button" class="pill" data-action="log" data-field="aria-label:logLabel">Log as read</button>
             <button type="button" class="pill" data-action="want" data-field="aria-label:wantLabel">Want to read</button>
         </div>
+    </li>
+</template>
+
+<!-- ============ blueprint for one person in the Friends lists ============ -->
+<template id="friend-template">
+    <li class="person">
+        <div class="avatar" aria-hidden="true" data-field="initial"></div>
+        <div class="person-info">
+            <a class="person-name" data-field="name href:link"></a>
+            <span class="person-bio" data-field="bio"></span>
+            <span class="person-count" data-field="count"></span>
+        </div>
+        <button type="button" class="pill" data-action="follow" data-field="followText aria-label:followLabel"></button>
+    </li>
+</template>
+
+<!-- ============ blueprint for one line of recent activity ============ -->
+<template id="activity-template">
+    <li class="activity-item">
+        <div class="avatar" aria-hidden="true" data-field="initial"></div>
+        <p>
+            <a data-field="friendName href:link"></a> read
+            <strong data-field="title"></strong>
+            <span class="rating" role="img" data-field="rating aria-label:ratingLabel"></span>
+            <span class="liked" data-field="liked"></span>
+        </p>
+        <time data-field="date datetime:dateRead"></time>
     </li>
 </template>
 
