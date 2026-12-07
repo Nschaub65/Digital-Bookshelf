@@ -1,5 +1,5 @@
 /* =====================================================================
-   BOOKSHELF PROTOTYPE: js/pages.js
+   BETTERREADS: js/pages.js
 
    Everything that isn't the shelf itself or the pull-out animation:
      1. ROUTING       which page is showing, based on the URL hash
@@ -8,13 +8,14 @@
      4. BOOK ACTIONS  the buttons in the pull-out panel, and messages
      5. ACCOUNT       profile (name, bio, avatar) and reading stats
      6. FRIENDS       sample readers, follow / unfollow, activity, their shelves
+     7. SETTINGS      theme, reduce motion, shelf order, clear all data
 
    How it connects:
      - Loaded fourth, after data.js, shelf.js and pullout.js.
      - Reads and saves data only through the functions in js/data.js.
      - Calls refreshShelves() (js/shelf.js) after changing books, and
        closeBook() (js/pullout.js) before switching pages.
-     - js/main.js calls showRoute() once at startup.
+     - js/main.js calls applySettings() and showRoute() once at startup.
    ===================================================================== */
 
 
@@ -49,10 +50,10 @@ function readHash() {
 function pageOpener(name) {
     return {
         search: openSearchPage,
-        account: typeof openAccountPage === 'function' ? openAccountPage : null,
-        friends: typeof openFriendsPage === 'function' ? openFriendsPage : null,
-        friend: typeof openFriendPage === 'function' ? openFriendPage : null,
-        settings: typeof openSettingsPage === 'function' ? openSettingsPage : null
+        account: openAccountPage,
+        friends: openFriendsPage,
+        friend: openFriendPage,
+        settings: openSettingsPage
     }[name] ?? null;
 }
 
@@ -586,4 +587,107 @@ friendPage.querySelector('[data-action="follow"]').addEventListener('click', asy
         await openFriendPage(person.id);
         e.target.focus();
     });
+});
+
+
+/* =====================================================================
+   7. SETTINGS
+   Each control saves as soon as it changes. applySettings() makes the
+   page match the settings:
+     theme        -> <html data-theme="dark">, which switches the color
+                     variables at the top of style.css
+     reduceMotion -> <html class="reduce-motion">, which style.css and
+                     js/pullout.js use to shorten the animations
+                     (null = follow the device's own setting)
+     sort         -> the order js/shelf.js puts books in
+   ===================================================================== */
+
+const settingsPage = document.getElementById('page-settings');
+const settingsForm = document.getElementById('settings-form');
+const clearButton = document.getElementById('clear-data');
+const clearConfirm = document.getElementById('clear-confirm');
+// the device's "reduce motion" accessibility setting (true/false in .matches)
+const deviceReducesMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+// The settings the page is currently showing (kept for the listener below).
+let appliedSettings = null;
+
+// Makes the page match a settings object (see the list above).
+function applySettings(settings) {
+    appliedSettings = settings;
+    const root = document.documentElement;
+    root.dataset.theme = settings.theme;
+    root.classList.toggle('reduce-motion', settings.reduceMotion ?? deviceReducesMotion.matches);
+}
+
+// If the device setting changes while the page is open, follow it
+// (only matters when Reduce motion is "Use my device's setting").
+deviceReducesMotion.addEventListener('change', () => {
+    if (appliedSettings) applySettings(appliedSettings);
+    if (!settingsPage.hidden) openSettingsPage();
+});
+
+// Runs each time the Settings page is shown: sets the controls to the saved values.
+async function openSettingsPage() {
+    const settings = await getSettings();
+    settingsForm.elements.theme.value = settings.theme;
+    settingsForm.elements.reduceMotion.value =
+        settings.reduceMotion === null ? 'system' : settings.reduceMotion ? 'on' : 'off';
+    settingsForm.elements.sort.value = settings.sort;
+    fill(settingsForm, { systemMotion: `(currently ${deviceReducesMotion.matches ? 'on' : 'off'})` });
+    showClearConfirm(false);
+}
+
+// Any control changed: save all three values, apply them, redraw shelves.
+settingsForm.addEventListener('change', async () => {
+    const motion = settingsForm.elements.reduceMotion.value;
+    try {
+        const saved = await saveSettings({
+            theme: settingsForm.elements.theme.value,
+            reduceMotion: motion === 'system' ? null : motion === 'on',
+            sort: settingsForm.elements.sort.value
+        });
+        applySettings(saved);
+        await refreshShelves();      // in case the shelf order changed
+        showToast('Settings saved.');
+    } catch (err) {
+        showToast(err.message);
+    }
+});
+
+// "Clear all my data" -> shows the confirm step instead of the button.
+function showClearConfirm(show) {
+    clearConfirm.hidden = !show;
+    clearButton.hidden = show;
+}
+
+clearButton.addEventListener('click', () => {
+    showClearConfirm(true);
+    // focus the safe choice, so pressing Enter by accident deletes nothing
+    clearConfirm.querySelector('[data-action="cancel-clear"]').focus();
+});
+
+function cancelClear() {
+    showClearConfirm(false);
+    clearButton.focus();
+}
+clearConfirm.querySelector('[data-action="cancel-clear"]').addEventListener('click', cancelClear);
+clearConfirm.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cancelClear();
+});
+
+clearConfirm.querySelector('[data-action="confirm-clear"]').addEventListener('click', async () => {
+    try {
+        await clearAllData();
+        applySettings(await getSettings());     // back to the default settings
+        await refreshShelves();
+        searchResults = [];                      // forget old "On your shelf" labels
+        resultList.replaceChildren();
+        searchStatus.textContent = '';
+        await openSettingsPage();
+        settingsPage.querySelector('h1').focus();
+        showToast('All your data was deleted.');
+    } catch (err) {
+        showToast(err.message);
+    }
 });

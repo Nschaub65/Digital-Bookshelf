@@ -1,5 +1,5 @@
 /* =====================================================================
-   BOOKSHELF PROTOTYPE: js/data.js
+   BETTERREADS: js/data.js
 
    ALL reading and writing of data happens in this file. Nothing else
    touches localStorage or the network (except the book search, which
