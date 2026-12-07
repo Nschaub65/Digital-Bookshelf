@@ -1,5 +1,5 @@
 /* =====================================================================
-   BOOKSHELF PROTOTYPE: js/pullout.js
+   BETTERREADS: js/pullout.js
 
    The pull-out view: openBook() plays the click animation and fills the
    details panel; close() and teardown() put the book back. Also holds

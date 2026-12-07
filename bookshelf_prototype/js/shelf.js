@@ -1,5 +1,5 @@
 /* =====================================================================
-   BOOKSHELF PROTOTYPE: js/shelf.js
+   BETTERREADS: js/shelf.js
 
    Builds the 3D books and puts them on shelves. Also holds the small
    helpers every other file uses to show a book: formatBook(), fill()
@@ -114,7 +114,14 @@ function sortBooks(books, sort) {
     const date = b => b.dateRead || b.dateAdded || '';
     const byDate = (a, b) => date(b).localeCompare(date(a));
     const noArticle = s => String(s ?? '').replace(/^(the|a|an)\s+/i, '');
-    const lastName = s => String(s ?? '').trim().split(/\s+/).pop();
+    // last name, keeping little words that belong to it:
+    // "Ursula K. Le Guin" -> "Le Guin", "Ludwig van Beethoven" -> "van Beethoven"
+    const lastName = s => {
+        const words = String(s ?? '').trim().split(/\s+/);
+        let i = words.length - 1;
+        while (i > 1 && /^(le|la|de|du|des|da|di|del|van|von|der|den|ter|st\.?)$/i.test(words[i - 1])) i--;
+        return words.slice(i).join(' ');
+    };
     const compare = {
         dateRead: byDate,
         title: (a, b) => noArticle(a.title).localeCompare(noArticle(b.title)),

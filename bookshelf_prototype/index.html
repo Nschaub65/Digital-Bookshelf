@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bookshelf prototype</title>
+    <title>BetterReads</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
@@ -13,7 +13,7 @@
 
 <!-- ============ site header (shown on every page) ============ -->
 <header class="site-header">
-    <a class="brand" href="#">Shelf</a>
+    <a class="brand" href="#">BetterReads</a>
 </header>
 
 <!-- ============ shelf view (route: empty hash) ============ -->
@@ -183,9 +183,50 @@
 <section class="page" id="page-settings" hidden>
     <a class="back" href="#">← Back to shelf</a>
     <h1 tabindex="-1">Settings</h1>
-    <div class="placeholder bar"></div>
-    <div class="placeholder bar"></div>
-    <div class="placeholder bar"></div>
+
+    <!-- every change is saved right away (section 7 of js/pages.js) -->
+    <form id="settings-form" novalidate>
+        <fieldset class="setting">
+            <legend>Theme</legend>
+            <label class="choice"><input type="radio" name="theme" value="light"> Light</label>
+            <label class="choice"><input type="radio" name="theme" value="dark"> Dark</label>
+        </fieldset>
+
+        <fieldset class="setting">
+            <legend>Reduce motion</legend>
+            <p class="hint">Shortens the book animations to almost nothing.</p>
+            <label class="choice">
+                <input type="radio" name="reduceMotion" value="system"> Use my device's setting
+                <span class="hint" data-field="systemMotion"></span>
+            </label>
+            <label class="choice"><input type="radio" name="reduceMotion" value="on"> On</label>
+            <label class="choice"><input type="radio" name="reduceMotion" value="off"> Off</label>
+        </fieldset>
+
+        <div class="setting field">
+            <label for="settings-sort">Shelf order</label>
+            <select id="settings-sort" name="sort">
+                <option value="dateRead">Date read (newest first)</option>
+                <option value="title">Title (A–Z)</option>
+                <option value="author">Author (A–Z by last name)</option>
+                <option value="rating">Rating (highest first)</option>
+            </select>
+        </div>
+    </form>
+
+    <section class="danger-zone" aria-labelledby="data-heading">
+        <h2 class="section-heading" id="data-heading">Your data</h2>
+        <p>Deletes your shelves, reviews, profile, follows and settings from this browser.</p>
+        <button type="button" class="pill danger" id="clear-data">Clear all my data</button>
+        <!-- the in-page confirm step (no browser pop-ups); Escape cancels -->
+        <div class="confirm" id="clear-confirm" role="group" aria-labelledby="clear-confirm-text" hidden>
+            <p id="clear-confirm-text"><strong>Delete everything?</strong> This can't be undone.</p>
+            <div class="form-actions">
+                <button type="button" class="pill danger solid" data-action="confirm-clear">Yes, delete everything</button>
+                <button type="button" class="pill quiet" data-action="cancel-clear">Cancel</button>
+            </div>
+        </div>
+    </section>
 </section>
 
 <!-- ============ pulled-out view: shown, positioned and hidden again by js/pullout.js ============ -->

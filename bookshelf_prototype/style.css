@@ -11,7 +11,7 @@
     --danger: #9b2c2c;          /* form error messages */
 
     /* bookcase */
-    --wall: #e9dcc7;            /* back wall behind the books (also placeholder blocks) */
+    --wall: #e9dcc7;            /* back wall behind the books */
     --shelf: #9c6b43;           /* frame and top of the shelf board */
     --shelf-dark: #6f4a2d;      /* front edge of the board */
     --shade: rgba(46, 38, 32, .35);   /* shadows inside the bookcase */
@@ -30,6 +30,45 @@
     /* fonts */
     --serif: 'Lora', Georgia, 'Times New Roman', serif;
     --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    color-scheme: light;        /* light form controls and scrollbars */
+}
+
+/* dark theme: the same variables with darker values. Turned on by
+   js/pages.js (Settings) setting <html data-theme="dark">. */
+:root[data-theme="dark"] {
+    --bg: #1f1b18;
+    --surface: #2a2521;
+    --text: #ece4d8;
+    --muted: #a99b8c;
+    --line: #3e3631;
+    --accent: #db8a66;
+    --danger: #e58a7a;
+
+    --wall: #2d2723;
+    --shelf: #6b4a32;
+    --shelf-dark: #4a3222;
+    --shade: rgba(0, 0, 0, .55);
+
+    --book-default: #8c8174;
+    --book-s: 20%;              /* books get a bit darker, text on them stays dark */
+    --book-l: 64%;
+    --book-text: #1f1a16;
+    --pages: #d6cbb9;
+    --edge: rgba(0, 0, 0, .45);
+    --band: rgba(0, 0, 0, .35);
+    --nav: #3d2c22;
+    --nav-text: #ece4d8;
+
+    color-scheme: dark;
+}
+
+/* Reduce motion (Settings, or the device setting): every transition and
+   animation becomes near-instant. js/pullout.js also skips its delays. */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    scroll-behavior: auto !important;
 }
 
 /* ============ base ============ */
@@ -389,7 +428,7 @@ body {
 .nav-book:nth-child(3) { --t: 150px; --h: 24px; margin-right: 14px; }
 .nav-book:nth-child(4) { --t: 170px; --h: 30px; }
 
-/* ============ placeholder pages ============ */
+/* ============ pages (Search, Friends, Account, Settings) ============ */
 
 .page {
     max-width: 720px;   /* 680px of content + padding, same column as the bookcase */
@@ -414,22 +453,6 @@ a.back:hover {
     font-family: var(--serif);
     font-size: clamp(24px, 6vw, 30px);
     font-weight: 500;
-}
-
-.placeholder {
-    height: 90px;
-    margin-bottom: 12px;
-    border-radius: 4px;
-    background: var(--wall);
-}
-
-.placeholder.bar {
-    height: 40px;
-}
-
-.placeholder.square {
-    width: 120px;
-    height: 120px;
 }
 
 /* ============ search page ============ */
@@ -661,7 +684,7 @@ dialog {
 }
 
 dialog::backdrop {
-    background: rgba(46, 38, 32, .35);
+    background: rgba(20, 16, 13, .45);
 }
 
 dialog h2 {
@@ -939,6 +962,88 @@ dialog h2 {
 
 .friend-profile h1 {
     margin: 0;
+}
+
+/* ============ settings page ============ */
+
+.setting {
+    margin: 0 0 26px;
+    padding: 0;
+    border: 0;
+}
+
+.setting legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.setting.field {
+    max-width: 320px;
+}
+
+/* one radio button and its text */
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    cursor: pointer;
+}
+
+.choice input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.hint {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.setting > .hint {
+    margin-bottom: 6px;
+}
+
+.danger-zone {
+    margin-top: 12px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+}
+
+.danger-zone > p {
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.pill.danger {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+.pill.danger:hover:not(:disabled), .pill.danger.solid {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: var(--surface);
+}
+
+.confirm {
+    padding: 16px;
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+
+.confirm .form-actions {
+    justify-content: flex-start;
+    margin-top: 14px;
 }
 
 /* ============ pulled-out state ============ */
