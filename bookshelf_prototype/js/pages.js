@@ -699,6 +699,8 @@ clearConfirm.querySelector('[data-action="confirm-clear"]').addEventListener('cl
     }
 });
 
+//Section 8, picks a random book from the to be read shelf
+
 document.getElementById('pick-next').addEventListener('click', () => {
     if (current) return;                                    // a book is already out
     const books = [...tbrShelf.querySelectorAll('.book')];
