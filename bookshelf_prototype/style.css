@@ -425,6 +425,13 @@ body {
     padding: 0 var(--stack-pad);
 }
 
+.shelf-tools {
+    width: 680px;
+    max-width: 100%;
+    margin: 20px auto 0;
+    text-align: center;
+}
+
 /* Wall panel behind the nav stack that hides books scrolling past it.
    It can't be the stack's own background: the nav books sit partly
    behind the stack's plane in 3D, so a background there would cover
