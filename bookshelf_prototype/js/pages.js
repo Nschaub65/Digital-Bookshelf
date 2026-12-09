@@ -698,3 +698,19 @@ clearConfirm.querySelector('[data-action="confirm-clear"]').addEventListener('cl
         showToast(err.message);
     }
 });
+
+//Section 8, picks a random book from the to be read shelf
+
+document.getElementById('pick-next').addEventListener('click', () => {
+    if (current) return;                                    // a book is already out
+    const books = [...tbrShelf.querySelectorAll('.book')];
+    if (!books.length) {
+        showToast('Your To Be Read shelf is empty. Use Search to add some books.');
+        return;
+    }
+    const book = books[Math.floor(Math.random() * books.length)];
+    // the shelf scrolls sideways: bring the book into view first, so it
+    // flies out from where it really is
+    book.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    book.click();                                           // opens it (js/pullout.js)
+});
