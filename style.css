@@ -126,6 +126,7 @@ body {
     /* content lines up with the 680px bookcase column, edge-to-edge border */
     padding: 16px max(20px, calc((100% - 680px) / 2));
     border-bottom: 1px solid var(--line);
+    text-align: center;
 }
 
 .brand {
